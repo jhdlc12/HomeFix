@@ -1,4 +1,5 @@
 import express from "express";
+import { connectDatabase } from "./config/database.js";
 
 const app = express();
 
@@ -9,6 +10,8 @@ app.get("/api/health", (req, res) => {
     status: "ok",
   });
 });
+
+await connectDatabase();
 
 app.listen(PORT, () => {
   console.log(`HomeFix API running on port ${PORT}`);
