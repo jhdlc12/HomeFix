@@ -1,15 +1,21 @@
 import express from "express";
 import { connectDatabase } from "./config/database.js";
+import authRoutes from "./routes/authRoute.js";
+import userRoutes from "./routes/userRoutes.js";
 
 const app = express();
+const PORT = process.env.PORT || 5000;
 
-const PORT = 5000;
+app.use(express.json());
 
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
   });
 });
+
+app.use("/api/auth/", authRoutes);
+app.use("/api/users", userRoutes);
 
 await connectDatabase();
 
