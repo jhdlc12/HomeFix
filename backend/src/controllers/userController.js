@@ -21,3 +21,42 @@ export const getMe = async (req, res) => {
     });
   }
 };
+
+export const updateMe = async (req, res) => {
+  try {
+    const { firstname, lastname } = req.body;
+
+    const user = await User.findById(req.user.userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    if (firstname !== undefined) {
+      user.firstname = firstname;
+    }
+    if (lastname !== undefined) {
+      user.lastname = lastname;
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      message: "Profile Updated Successfully",
+      user: {
+        id: user._id,
+        firstName: user.firstname,
+        lastName: user.lastname,
+        email: user.email,
+      },
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
+
+    return res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
