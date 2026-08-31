@@ -11,7 +11,8 @@ export const getMe = async (req, res) => {
     }
 
     return res.status(200).json({
-      user,
+      message: "User fetched successfuly",
+      data: user,
     });
   } catch (error) {
     console.error("Get current user error:", error);
@@ -45,7 +46,7 @@ export const updateMe = async (req, res) => {
 
     return res.status(200).json({
       message: "Profile Updated Successfully",
-      user: {
+      data: {
         id: user._id,
         firstName: user.firstname,
         lastName: user.lastname,
