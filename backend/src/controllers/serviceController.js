@@ -61,6 +61,11 @@ export const getServices = async (req, res) => {
 
 export const getServiceById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid Service ID",
+      });
+    }
     const service = await Service.findById(req.params.id).populate(
       "provider",
       "firstname lastname",

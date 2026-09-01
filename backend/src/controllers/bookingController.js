@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Booking from "../models/Booking.js";
 import Service from "../models/Service.js";
 
@@ -48,8 +49,9 @@ export const getMyBookings = async (req, res) => {
     })
       .populate("service")
       .populate("customer", "firstname lastname");
+
     res.status(200).json({
-      message: "Booking Fetched Successfully",
+      message: "Bookings Fetched Successfully",
       count: bookings.length,
       data: bookings,
     });
@@ -57,13 +59,18 @@ export const getMyBookings = async (req, res) => {
     console.error("Get Bookings error:", error);
 
     res.status(500).json({
-      message: "Failed to fetch services",
+      message: "Failed to fetch bookings",
     });
   }
 };
 
 export const getBookingById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid booking ID",
+      });
+    }
     const booking = await Booking.findById(req.params.id)
       .populate("service")
       .populate("customer", "firstname lastname");
@@ -73,6 +80,15 @@ export const getBookingById = async (req, res) => {
         message: "Booking not found",
       });
     }
+    const isCustomer = booking.customer._id.toString() === req.user.userId;
+    const isProvider = booking.service.provider.toString() === req.user.userId;
+
+    if (!isCustomer && !isProvider) {
+      return res.status(403).json({
+        message: "Not authorized to view this booking",
+      });
+    }
+
     return res.status(200).json({
       message: "Booking Fetched Successfully",
       data: booking,
@@ -88,6 +104,12 @@ export const getBookingById = async (req, res) => {
 
 export const confirmBooking = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid booking ID",
+      });
+    }
+
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
@@ -95,21 +117,23 @@ export const confirmBooking = async (req, res) => {
         message: "Booking not found",
       });
     }
-    if (booking.status !== "pending") {
-      return res.status(400).json({
-        message: "Only pending bookings can be confirmed",
-      });
-    }
 
     const service = await Service.findById(booking.service);
-    if (service.provider.toString() !== req.user.userId) {
-      return res.status(403).json({
-        message: "Not authorized to update this booking",
+
+    if (!service) {
+      return res.status(404).json({
+        message: "Service not found",
       });
     }
 
-    const confirmedBooking = await Booking.findByIdAndUpdate(
-      req.params.id,
+    if (service.provider.toString() !== req.user.userId) {
+      return res.status(403).json({
+        message: "Not authorized to confirm this booking",
+      });
+    }
+
+    const confirmedBooking = await Booking.findOneAndUpdate(
+      { _id: req.params.id, status: "pending" },
       { status: "confirmed" },
       {
         returnDocument: "after",
@@ -119,6 +143,11 @@ export const confirmBooking = async (req, res) => {
       .populate("service")
       .populate("customer", "firstname lastname");
 
+    if (!confirmedBooking) {
+      return res.status(400).json({
+        message: "Only pending bookings can be confirmed",
+      });
+    }
     return res.status(200).json({
       message: "Booking Confirmed Successfully",
       data: confirmedBooking,
@@ -134,6 +163,12 @@ export const confirmBooking = async (req, res) => {
 
 export const rejectBooking = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid booking ID",
+      });
+    }
+
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
@@ -141,21 +176,23 @@ export const rejectBooking = async (req, res) => {
         message: "Booking not found",
       });
     }
-    if (booking.status !== "pending") {
-      return res.status(400).json({
-        message: "Only pending bookings can be rejected",
+
+    const service = await Service.findById(booking.service);
+
+    if (!service) {
+      return res.status(404).json({
+        message: "Service not found",
       });
     }
-    const service = await Service.findById(booking.service);
 
     if (service.provider.toString() !== req.user.userId) {
       return res.status(403).json({
-        message: "Not authorized to update this booking",
+        message: "Not authorized to reject this booking",
       });
     }
 
-    const rejectedBooking = await Booking.findByIdAndUpdate(
-      req.params.id,
+    const rejectedBooking = await Booking.findOneAndUpdate(
+      { _id: req.params.id, status: "pending" },
       { status: "rejected" },
       {
         returnDocument: "after",
@@ -164,6 +201,12 @@ export const rejectBooking = async (req, res) => {
     )
       .populate("service")
       .populate("customer", "firstname lastname");
+
+    if (!rejectedBooking) {
+      return res.status(400).json({
+        message: "Only pending bookings can be rejected",
+      });
+    }
 
     return res.status(200).json({
       message: "Booking Rejected Successfully",
@@ -180,6 +223,12 @@ export const rejectBooking = async (req, res) => {
 
 export const cancelBooking = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid booking ID",
+      });
+    }
+
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
@@ -187,20 +236,15 @@ export const cancelBooking = async (req, res) => {
         message: "Booking not found",
       });
     }
-    if (booking.status !== "pending") {
-      return res.status(400).json({
-        message: "Only pending bookings can be cancelled",
-      });
-    }
 
     if (booking.customer.toString() !== req.user.userId) {
       return res.status(403).json({
-        message: "Not authorized to update this booking",
+        message: "Not authorized to Cancel this booking",
       });
     }
 
-    const cancelledBooking = await Booking.findByIdAndUpdate(
-      req.params.id,
+    const cancelledBooking = await Booking.findOneAndUpdate(
+      { _id: req.params.id, status: "pending" },
       { status: "cancelled" },
       {
         returnDocument: "after",
@@ -210,12 +254,46 @@ export const cancelBooking = async (req, res) => {
       .populate("service")
       .populate("customer", "firstname lastname");
 
+    if (!cancelledBooking) {
+      return res.status(400).json({
+        message: "Only pending bookings can be cancelled",
+      });
+    }
+
     return res.status(200).json({
       message: "Booking Cancelled Successfully",
       data: cancelledBooking,
     });
   } catch (error) {
     console.error("Cancel booking error:", error);
+
+    return res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
+export const getProviderBookings = async (req, res) => {
+  try {
+    const services = await Service.find({ provider: req.user.userId }).select(
+      "_id",
+    );
+
+    const serviceIds = services.map((service) => service._id);
+
+    const bookings = await Booking.find({
+      service: { $in: serviceIds },
+    })
+      .populate("service")
+      .populate("customer", "firstname lastname");
+
+    return res.status(200).json({
+      message: "Provider bookings fetched successfully",
+      count: bookings.length,
+      data: bookings,
+    });
+  } catch (error) {
+    console.error("Get provider bookings error:", error);
 
     return res.status(500).json({
       message: "Server error",
