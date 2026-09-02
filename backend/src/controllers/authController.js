@@ -54,12 +54,6 @@ export const registerUser = async (req, res) => {
   try {
     const { firstname, lastname, email, password } = req.body;
 
-    if (!firstname || !lastname || !email || !password) {
-      return res.status(400).json({
-        message: "firstname, lastname, email and password are required",
-      });
-    }
-
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {

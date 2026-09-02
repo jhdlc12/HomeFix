@@ -5,18 +5,6 @@ export const createService = async (req, res) => {
   try {
     const { title, description, category, price, location } = req.body;
 
-    if (
-      !title ||
-      !description ||
-      !category ||
-      price === undefined ||
-      !location
-    ) {
-      return res.status(400).json({
-        message: "All fields are required",
-      });
-    }
-
     const service = await Service.create({
       provider: req.user.userId,
       title,

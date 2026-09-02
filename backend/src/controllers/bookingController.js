@@ -6,12 +6,6 @@ export const createBooking = async (req, res) => {
   try {
     const { service, scheduledDate } = req.body;
 
-    if (!service || !scheduledDate) {
-      return res.status(400).json({
-        message: "Service and scheduled date are required",
-      });
-    }
-
     const existingService = await Service.findById(service);
     if (!existingService) {
       return res.status(404).json({
