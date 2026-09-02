@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Service from "../models/Service.js";
 import { ALLOWED_SERVICE_FIELDS } from "../constants.js/service.js";
 
@@ -134,11 +135,11 @@ export const deleteService = async (req, res) => {
 
     if (service.provider.toString() !== req.user.userId) {
       return res.status(403).json({
-        message: "Not authorized to update this service",
+        message: "Not authorized to delete this service",
       });
     }
 
-    const updatedService = await Service.findByIdAndDelete(req.params.id);
+    await Service.findByIdAndDelete(req.params.id);
 
     return res.status(200).json({
       message: "Service Deleted Successfully",
@@ -163,7 +164,7 @@ export const getServiceByCategory = async (req, res) => {
 
     const services = await Service.find({
       category: category,
-    }).populate("provider", "firstName lastName");
+    }).populate("provider", "firstname lastname");
 
     return res.status(200).json({
       message: "Services Fetched Successfully",

@@ -5,7 +5,9 @@ export const createBookingSchema = z.object({
     .string()
     .min(1, "Service is required")
     .regex(/^[0-9a-fA-F]{24}$/, "Invalid service ID"),
-  scheduledDate: z.string().min(1, "Scheduled date is required"),
+  scheduledDate: z.coerce.date({
+    error: "Invalid scheduled date",
+  }),
 });
 
 export const bookingIdSchema = z.object({

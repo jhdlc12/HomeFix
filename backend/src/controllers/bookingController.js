@@ -6,6 +6,12 @@ export const createBooking = async (req, res) => {
   try {
     const { service, scheduledDate } = req.body;
 
+    if (scheduledDate < new Date()) {
+      return res.status(400).json({
+        message: "Scheduled date cannot be in the past",
+      });
+    }
+
     const existingService = await Service.findById(service);
     if (!existingService) {
       return res.status(404).json({
@@ -18,6 +24,30 @@ export const createBooking = async (req, res) => {
         message: "You cannot book your own service",
       });
     }
+    const existingBooking = await Booking.findOne({
+      customer: req.user.userId,
+      service,
+      scheduledDate,
+      status: { $in: ["pending", "confirmed"] },
+    });
+
+    if (existingBooking) {
+      return res.status(400).json({
+        message: "You already have an active booking for this service and date",
+      });
+    }
+    const conflictingBooking = await Booking.findOne({
+      service,
+      scheduledDate,
+      status: { $in: ["pending", "confirmed"] },
+    });
+
+    if (conflictingBooking) {
+      return res.status(400).json({
+        message: "Service is already booked for this date",
+      });
+    }
+
     const booking = await Booking.create({
       customer: req.user.userId,
       service,
@@ -288,6 +318,66 @@ export const getProviderBookings = async (req, res) => {
     });
   } catch (error) {
     console.error("Get provider bookings error:", error);
+
+    return res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
+export const completeBooking = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid booking ID",
+      });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+
+    if (!booking) {
+      return res.status(404).json({
+        message: "Booking not found",
+      });
+    }
+
+    const service = await Service.findById(booking.service);
+
+    if (!service) {
+      return res.status(404).json({
+        message: "Service not found",
+      });
+    }
+
+    if (service.provider.toString() !== req.user.userId) {
+      return res.status(403).json({
+        message: "Not authorized to complete this booking",
+      });
+    }
+
+    const completedBooking = await Booking.findOneAndUpdate(
+      { _id: req.params.id, status: "confirmed" },
+      { status: "completed" },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
+    )
+      .populate("service")
+      .populate("customer", "firstname lastname");
+
+    if (!completedBooking) {
+      return res.status(400).json({
+        message: "Only confirmed bookings can be completed",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Booking Completed Successfully",
+      data: completedBooking,
+    });
+  } catch (error) {
+    console.error("Complete booking error:", error);
 
     return res.status(500).json({
       message: "Server error",

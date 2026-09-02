@@ -7,6 +7,7 @@ import {
 } from "../validations/bookingValidations.js";
 import {
   cancelBooking,
+  completeBooking,
   confirmBooking,
   createBooking,
   getBookingById,
@@ -43,5 +44,11 @@ router.patch(
   protect,
   validate(bookingIdSchema, "params"),
   cancelBooking,
+);
+router.patch(
+  "/complete/:id",
+  protect,
+  validate(bookingIdSchema, "params"),
+  completeBooking,
 );
 export default router;
