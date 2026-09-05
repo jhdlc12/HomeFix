@@ -15,3 +15,13 @@ export const updateServiceSchema = z.object({
   location: z.string().min(1, "Location is required"),
   price: z.number().positive("Price must be greater than 0"),
 });
+
+export const getServicesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  category: z.string().optional(),
+  location: z.string().optional(),
+  sort: z.enum(["price", "createdAt"]).default("createdAt"),
+  order: z.enum(["asc", "desc"]).default("desc"),
+  search: z.string().trim().min(1).max(100).optional(),
+});

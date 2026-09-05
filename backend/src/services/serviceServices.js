@@ -17,13 +17,54 @@ export const createServiceService = async (userId, serviceData) => {
   return service;
 };
 
-export const getServicesService = async () => {
-  const services = await Service.find().populate(
-    "provider",
-    "firstname lastname",
-  );
+export const getServicesService = async (
+  page,
+  limit,
+  category,
+  location,
+  sort,
+  order,
+  search,
+) => {
+  const filter = {};
 
-  return services;
+  const sortOrder = order === "asc" ? 1 : -1;
+  if (category) {
+    filter.category = category;
+  }
+
+  if (location) {
+    filter.location = location;
+  }
+  if (search) {
+    filter.$or = [
+      {
+        title: {
+          $regex: search,
+          $options: "i",
+        },
+      },
+      {
+        description: {
+          $regex: search,
+          $options: "i",
+        },
+      },
+    ];
+  }
+
+  const skip = (page - 1) * limit;
+  const [services, total] = await Promise.all([
+    Service.find(filter)
+      .populate("provider", "firstname lastname")
+      .skip(skip)
+      .limit(limit)
+      .sort({ [sort]: sortOrder }),
+
+    Service.countDocuments(filter),
+  ]);
+
+  return { services, total };
 };
 
 export const getServiceByIdService = async (serviceId) => {

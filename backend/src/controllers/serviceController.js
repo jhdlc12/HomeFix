@@ -18,11 +18,25 @@ export const createService = asyncHandler(async (req, res) => {
 });
 
 export const getServices = asyncHandler(async (req, res) => {
-  const services = await getServicesService();
+  const { page, limit, category, location, sort, order, search } =
+    req.validatedQuery;
+
+  const { services, total } = await getServicesService(
+    page,
+    limit,
+    category,
+    location,
+    sort,
+    order,
+    search,
+  );
 
   return res.status(200).json({
     message: "Services Fetched Successfully",
-    count: services.length,
+    page,
+    limit,
+    total,
+    pages: Math.ceil(total / limit),
     data: services,
   });
 });
