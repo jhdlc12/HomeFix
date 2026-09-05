@@ -1,14 +1,37 @@
 import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+
+import { env } from "./config/env.js";
 import { connectDatabase } from "./config/database.js";
+
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
+
 import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = env.PORT;
+
+app.use(helmet());
+
+app.use(
+  cors({
+    origin: env.FRONTEND_URL,
+  }),
+);
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: {
+    message: "Too many authentication attempts. Please try again later.",
+  },
+});
 
 app.use(express.json());
 
@@ -18,7 +41,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/api/auth/", authRoutes);
+app.use("/api/auth/", authLimiter, authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/bookings", bookingRoutes);
