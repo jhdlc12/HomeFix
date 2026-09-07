@@ -21,13 +21,13 @@ const router = express.Router();
 router.post("/", validate(createServiceSchema), protect, createService);
 router.get(
   "/",
-  protect,
+
   validate(getServicesQuerySchema, "query"),
   getServices,
 );
-router.get("/category", protect, getServiceByCategory);
-router.get("/:id", protect, getServiceById);
-router.get("/:id/reviews", protect, getServiceReviews);
+router.get("/category", getServiceByCategory);
+router.get("/:id", getServiceById);
+router.get("/:id/reviews", getServiceReviews);
 router.patch("/:id", protect, validate(updateServiceSchema), updateService);
 router.delete("/:id", protect, deleteService);
 

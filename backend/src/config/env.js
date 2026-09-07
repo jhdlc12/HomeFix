@@ -5,7 +5,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
   JWT_EXPIRES_IN: z.string().min(1).default("7d"),
   PORT: z.coerce.number().int().positive().default(5000),
-  FRONTEND_URL: z.url().default("http://localhost:3000"),
+  FRONTEND_URL: z.url().default("http://localhost:5173"),
 });
 
 const result = envSchema.safeParse(process.env);

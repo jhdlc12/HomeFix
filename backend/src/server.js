@@ -36,6 +36,7 @@ const authLimiter = rateLimit({
 app.use(express.json());
 
 app.get("/api/health", (req, res) => {
+  console.log("Health check endpoint hit");
   res.json({
     status: "ok",
   });
