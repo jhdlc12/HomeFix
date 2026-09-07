@@ -20,6 +20,7 @@ const serviceSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
+      enum: ["House Cleaning", "Plumbing", "Electrical", "Landscaping"],
       trim: true,
     },
     price: {

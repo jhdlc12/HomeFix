@@ -12,20 +12,19 @@ import {
   getServiceById,
   updateService,
   deleteService,
-  getServiceByCategory,
 } from "../controllers/serviceController.js";
 import { getServiceReviews } from "../controllers/reviewController.js";
 
 const router = express.Router();
 
-router.post("/", validate(createServiceSchema), protect, createService);
+router.post("/", protect, validate(createServiceSchema), createService);
 router.get(
   "/",
 
   validate(getServicesQuerySchema, "query"),
   getServices,
 );
-router.get("/category", getServiceByCategory);
+
 router.get("/:id", getServiceById);
 router.get("/:id/reviews", getServiceReviews);
 router.patch("/:id", protect, validate(updateServiceSchema), updateService);

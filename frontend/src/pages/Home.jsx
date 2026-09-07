@@ -5,10 +5,13 @@ import SearchBar from "../components/SearchBar";
 import ServiceCard from "../components/ServiceCard";
 import { getServices } from "../services/serviceApi";
 
+const categories = ["House Cleaning", "Plumbing", "Electrical", "Landscaping"];
+
 export default function Home() {
   const [services, setServices] = useState([]);
   const [search, setSearch] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
+  const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -20,6 +23,7 @@ export default function Home() {
 
         const response = await getServices({
           search: submittedSearch || undefined,
+          category: category || undefined,
         });
 
         setServices(response.data);
@@ -31,10 +35,16 @@ export default function Home() {
     };
 
     fetchServices();
-  }, [submittedSearch]);
+  }, [submittedSearch, category]);
 
   const handleSearch = () => {
     setSubmittedSearch(search.trim());
+  };
+
+  const handleCategoryChange = (selectedCategory) => {
+    setCategory((currentCategory) =>
+      currentCategory === selectedCategory ? "" : selectedCategory,
+    );
   };
 
   return (
@@ -65,10 +75,16 @@ export default function Home() {
             <h2>Popular Categories</h2>
 
             <div className="category-list">
-              <button type="button">Cleaning</button>
-              <button type="button">Plumbing</button>
-              <button type="button">Electrical</button>
-              <button type="button">Repair</button>
+              {categories.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={category === item ? "active" : ""}
+                  onClick={() => handleCategoryChange(item)}
+                >
+                  {item}
+                </button>
+              ))}
             </div>
           </div>
         </section>

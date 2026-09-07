@@ -25,7 +25,7 @@ describe("Home", () => {
           _id: "1",
           title: "House Cleaning",
           description: "Professional home cleaning service.",
-          category: "Cleaning",
+          category: "House Cleaning",
           location: "Dagupan",
           price: 500,
         },
@@ -93,6 +93,62 @@ describe("Home", () => {
     await waitFor(() => {
       expect(getServices).toHaveBeenLastCalledWith({
         search: "plumbing",
+        category: undefined,
+      });
+    });
+  });
+
+  it("should filter services by category", async () => {
+    const user = userEvent.setup();
+
+    getServices.mockResolvedValue({
+      data: [],
+    });
+
+    render(<Home />);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Plumbing",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(getServices).toHaveBeenLastCalledWith({
+        search: undefined,
+        category: "Plumbing",
+      });
+    });
+  });
+
+  it("should clear the category when the selected category is clicked again", async () => {
+    const user = userEvent.setup();
+
+    getServices.mockResolvedValue({
+      data: [],
+    });
+
+    render(<Home />);
+
+    const plumbingButton = screen.getByRole("button", {
+      name: "Plumbing",
+    });
+
+    await user.click(plumbingButton);
+
+    await waitFor(() => {
+      expect(getServices).toHaveBeenLastCalledWith({
+        search: undefined,
+        category: "Plumbing",
+      });
+    });
+
+    await user.click(plumbingButton);
+
+    await waitFor(() => {
+      expect(getServices).toHaveBeenLastCalledWith({
+        search: undefined,
+        category: undefined,
       });
     });
   });
