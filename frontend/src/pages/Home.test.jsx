@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 
 import Home from "./Home";
 import { getServices } from "../services/serviceApi";
@@ -32,7 +33,11 @@ describe("Home", () => {
       ],
     });
 
-    render(<Home />);
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByText("Loading services...")).toBeInTheDocument();
 

@@ -1,4 +1,7 @@
+import { Link } from "react-router-dom";
+
 export default function ServiceCard({
+  id,
   title,
   description,
   category,
@@ -24,12 +27,12 @@ export default function ServiceCard({
         <div className="mt-auto flex items-center justify-between pt-6">
           <strong className="text-xl font-bold text-gray-900">₱{price}</strong>
 
-          <button
-            type="button"
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
+          <Link
+            to={`/services/${id}`}
+            className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
           >
             View Service
-          </button>
+          </Link>
         </div>
       </div>
     </article>

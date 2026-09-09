@@ -1,36 +1,52 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 
-import { AuthProvider } from "./context/AuthContext";
+import AppLayout from "./layouts/AppLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
-import ProtectedRoute from "./components/ProtectedRoute";
+import ServiceDetails from "./pages/ServiceDetails";
+import CreateService from "./pages/CreateService";
 
-function App() {
+export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />} />
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Home />} />
 
-          <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<Login />} />
 
-          <Route path="/register" element={<Register />} />
+        <Route path="/register" element={<Register />} />
 
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/services/create"
+          element={
+            <ProtectedRoute>
+              <CreateService />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/services/:id"
+          element={
+            <ProtectedRoute>
+              <ServiceDetails />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+    </Routes>
   );
 }
-
-export default App;
