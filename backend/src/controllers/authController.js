@@ -1,13 +1,23 @@
+import { env } from "../config/env.js";
+
 import {
   loginUserService,
   registerUserService,
 } from "../services/authServices.js";
+
 import asyncHandler from "../middleware/asyncHandler.js";
 
 export const loginUser = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  const { user, token } = await loginUserService(email, password);
+  const { user, token, refreshToken } = await loginUserService(email, password);
+
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
 
   return res.status(200).json({
     message: "Login successful",

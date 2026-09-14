@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import cookieParser from "cookie-parser";
 
 import { env } from "./config/env.js";
 import { connectDatabase } from "./config/database.js";
@@ -11,6 +12,7 @@ import userRoutes from "./routes/userRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
+import refreshTokenRoutes from "./routes/refreshTokenRoutes.js";
 
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -22,6 +24,7 @@ app.use(helmet());
 app.use(
   cors({
     origin: env.FRONTEND_URL,
+    credentials: true,
   }),
 );
 
@@ -35,6 +38,8 @@ const authLimiter = rateLimit({
 
 app.use(express.json());
 
+app.use(cookieParser());
+
 app.get("/api/health", (req, res) => {
   console.log("Health check endpoint hit");
   res.json({
@@ -43,6 +48,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth/", authLimiter, authRoutes);
+app.use("/api/auth", refreshTokenRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/bookings", bookingRoutes);

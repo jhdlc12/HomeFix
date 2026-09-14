@@ -1,6 +1,73 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+
 import User from "../models/User.js";
+import RefreshToken from "../models/RefreshToken.js";
+import { env } from "../config/env.js";
+
+import {
+  generateRefreshToken,
+  hashRefreshToken,
+} from "../utils/refreshToken.js";
+
+export const loginUserService = async (email, password) => {
+  const user = await User.findOne({ email }).select("+password");
+
+  if (!user) {
+    const error = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.password);
+
+  if (!isPasswordValid) {
+    const error = new Error("Invalid email or password");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  // Short-lived access token
+  const token = jwt.sign(
+    {
+      userId: user._id,
+    },
+    env.JWT_SECRET,
+    {
+      expiresIn: "15m",
+    },
+  );
+
+  // Long-lived random refresh token
+  const refreshToken = generateRefreshToken();
+
+  // Hash the refresh token before storing it
+  const tokenHash = await hashRefreshToken(refreshToken);
+
+  // Identify this login/rotation chain
+  const tokenFamily = crypto.randomUUID();
+
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+  await RefreshToken.create({
+    user: user._id,
+    tokenHash,
+    tokenFamily,
+    expiresAt,
+  });
+
+  return {
+    user: {
+      _id: user._id,
+      firstname: user.firstname,
+      lastname: user.lastname,
+      email: user.email,
+    },
+    token,
+    refreshToken,
+  };
+};
 
 export const registerUserService = async ({
   firstname,
@@ -26,37 +93,4 @@ export const registerUserService = async ({
   });
 
   return user;
-};
-
-export const loginUserService = async (email, password) => {
-  const user = await User.findOne({ email });
-
-  if (!user) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-
-  if (!isPasswordValid) {
-    const error = new Error("Invalid email or password");
-    error.statusCode = 401;
-    throw error;
-  }
-
-  const token = jwt.sign(
-    {
-      userId: user._id,
-    },
-    process.env.JWT_SECRET,
-    {
-      expiresIn: process.env.JWT_EXPIRES_IN || "7d",
-    },
-  );
-
-  return {
-    user,
-    token,
-  };
 };
