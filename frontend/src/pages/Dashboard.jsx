@@ -1,12 +1,10 @@
-import { useAuth } from "../context/AuthContext";
+import { useAuthStore } from "../stores/authStore";
 
 export default function Dashboard() {
-  const { isAuthenticated, user } = useAuth();
+  const user = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
 
-  console.log("Dashboard auth:", {
-    isAuthenticated,
-    user,
-  });
+  const isAuthenticated = Boolean(accessToken);
 
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">

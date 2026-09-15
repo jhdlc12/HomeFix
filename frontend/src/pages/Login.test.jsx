@@ -5,7 +5,6 @@ import { MemoryRouter } from "react-router-dom";
 
 import Login from "./Login";
 import { loginUser } from "../services/authApi";
-import { AuthProvider } from "../context/AuthContext";
 
 vi.mock("../services/authApi", () => ({
   loginUser: vi.fn(),
@@ -13,11 +12,9 @@ vi.mock("../services/authApi", () => ({
 
 const renderLogin = () => {
   return render(
-    <AuthProvider>
-      <MemoryRouter>
-        <Login />
-      </MemoryRouter>
-    </AuthProvider>,
+    <MemoryRouter>
+      <Login />
+    </MemoryRouter>,
   );
 };
 

@@ -36,7 +36,7 @@ export const loginUserService = async (email, password) => {
     },
     env.JWT_SECRET,
     {
-      expiresIn: "10s",
+      expiresIn: "15m",
     },
   );
 
@@ -97,4 +97,22 @@ export const registerUserService = async ({
   });
 
   return user;
+};
+
+export const logoutUserService = async (rawRefreshToken) => {
+  if (!rawRefreshToken) {
+    return;
+  }
+
+  const tokenDigest = digestRefreshToken(rawRefreshToken);
+
+  await RefreshToken.findOneAndUpdate(
+    {
+      tokenDigest,
+      revokedAt: null,
+    },
+    {
+      revokedAt: new Date(),
+    },
+  );
 };

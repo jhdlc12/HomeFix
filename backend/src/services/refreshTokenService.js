@@ -46,10 +46,41 @@ export const refreshAccessTokenService = async (rawRefreshToken) => {
     error.statusCode = 401;
     throw error;
   }
+  if (matchedRecord.expiresAt <= new Date()) {
+    const error = new Error("Invalid or expired refresh token");
+    error.statusCode = 401;
+    throw error;
+  }
+  // Normal rotation: revoke the current token atomically.
+  const revokedRecord = await RefreshToken.findOneAndUpdate(
+    {
+      _id: matchedRecord._id,
+      revokedAt: null,
+    },
+    {
+      revokedAt: new Date(),
+    },
+    {
+      returnDocument: "after",
+      runValidators: true,
+    },
+  );
 
-  // Normal rotation: revoke the current token.
-  matchedRecord.revokedAt = new Date();
-  await matchedRecord.save();
+  if (!revokedRecord) {
+    await RefreshToken.updateMany(
+      {
+        tokenFamily: matchedRecord.tokenFamily,
+        revokedAt: null,
+      },
+      {
+        revokedAt: new Date(),
+      },
+    );
+
+    const error = new Error("Refresh token reuse detected");
+    error.statusCode = 401;
+    throw error;
+  }
 
   const newRefreshToken = generateRefreshToken();
   const newTokenDigest = digestRefreshToken(newRefreshToken);

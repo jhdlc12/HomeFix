@@ -2,6 +2,7 @@ import { env } from "../config/env.js";
 
 import {
   loginUserService,
+  logoutUserService,
   registerUserService,
 } from "../services/authServices.js";
 
@@ -34,5 +35,21 @@ export const registerUser = asyncHandler(async (req, res) => {
   return res.status(201).json({
     message: "User registered successfully",
     data: user,
+  });
+});
+
+export const logoutUser = asyncHandler(async (req, res) => {
+  const refreshToken = req.cookies.refreshToken;
+
+  await logoutUserService(refreshToken);
+
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+  });
+
+  return res.status(200).json({
+    message: "Logout successful",
   });
 });

@@ -1,4 +1,5 @@
 import api from "./api";
+import { useAuthStore } from "../stores/authStore";
 
 export const registerUser = async (userData) => {
   const response = await api.post("/auth/register", userData);
@@ -16,4 +17,12 @@ export const refreshAccessToken = async () => {
   const response = await api.post("/auth/refresh");
 
   return response.data.data;
+};
+
+export const logoutUser = async () => {
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    useAuthStore.getState().logout();
+  }
 };

@@ -1,10 +1,15 @@
 import { Link, useNavigate } from "react-router-dom";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuthStore } from "../stores/authStore";
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { isAuthenticated, user, logout } = useAuth();
+
+  const user = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const logout = useAuthStore((state) => state.logout);
+
+  const isAuthenticated = Boolean(accessToken);
 
   const handleLogout = () => {
     logout();

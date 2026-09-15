@@ -1,9 +1,10 @@
 import { Navigate, Outlet } from "react-router-dom";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuthStore } from "../stores/authStore";
 
 export default function ProtectedRoute() {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const isInitializing = useAuthStore((state) => state.isInitializing);
 
   if (isInitializing) {
     return (
@@ -13,7 +14,7 @@ export default function ProtectedRoute() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!accessToken) {
     return <Navigate to="/login" replace />;
   }
 
