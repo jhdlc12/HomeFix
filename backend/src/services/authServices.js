@@ -36,7 +36,7 @@ export const loginUserService = async (email, password) => {
     },
     env.JWT_SECRET,
     {
-      expiresIn: "15m",
+      expiresIn: "10s",
     },
   );
 

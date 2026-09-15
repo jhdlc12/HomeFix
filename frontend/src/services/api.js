@@ -7,6 +7,11 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// A refresh request already in progress.
+// All concurrent 401 responses will wait for this same Promise.
+let refreshPromise = null;
+
+// Attach the current access token to every request.
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
 
@@ -16,5 +21,44 @@ api.interceptors.request.use((config) => {
 
   return config;
 });
+
+// Refresh the access token when it expires.
+api.interceptors.response.use(
+  (response) => response,
+
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes("/auth/refresh")
+    ) {
+      originalRequest._retry = true;
+
+      try {
+        if (!refreshPromise) {
+          refreshPromise = api.post("/auth/refresh");
+        }
+
+        const response = await refreshPromise;
+
+        const newAccessToken = response.data.data.token;
+
+        useAuthStore.getState().setAccessToken(newAccessToken);
+
+        return api(originalRequest);
+      } catch (refreshError) {
+        useAuthStore.getState().logout();
+
+        return Promise.reject(refreshError);
+      } finally {
+        refreshPromise = null;
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 export default api;
