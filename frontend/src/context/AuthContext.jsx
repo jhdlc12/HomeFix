@@ -1,33 +1,34 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect } from "react";
+
+import { useAuthStore } from "../stores/authStore";
+import { refreshAccessToken } from "../services/authApi";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const storedUser = localStorage.getItem("homefix_user");
+  const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.accessToken);
+  const login = useAuthStore((state) => state.login);
+  const logout = useAuthStore((state) => state.logout);
+  const restoreSession = useAuthStore((state) => state.restoreSession);
+  const isInitializing = useAuthStore((state) => state.isInitializing);
 
-    return storedUser ? JSON.parse(storedUser) : null;
-  });
+  useEffect(() => {
+    const restore = async () => {
+      try {
+        const data = await refreshAccessToken();
 
-  const [token, setToken] = useState(() => {
-    return localStorage.getItem("homefix_token");
-  });
+        restoreSession({
+          token: data.token,
+          user: data.user,
+        });
+      } catch {
+        logout();
+      }
+    };
 
-  const login = (loginData) => {
-    setToken(loginData.token);
-    setUser(loginData.user);
-
-    localStorage.setItem("homefix_token", loginData.token);
-    localStorage.setItem("homefix_user", JSON.stringify(loginData.user));
-  };
-
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-
-    localStorage.removeItem("homefix_token");
-    localStorage.removeItem("homefix_user");
-  };
+    restore();
+  }, [restoreSession, logout]);
 
   return (
     <AuthContext.Provider
@@ -37,6 +38,7 @@ export function AuthProvider({ children }) {
         login,
         logout,
         isAuthenticated: Boolean(token),
+        isInitializing,
       }}
     >
       {children}

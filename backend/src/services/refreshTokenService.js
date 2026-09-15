@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
 import RefreshToken from "../models/RefreshToken.js";
 import { env } from "../config/env.js";
@@ -7,6 +8,7 @@ import { env } from "../config/env.js";
 import {
   generateRefreshToken,
   hashRefreshToken,
+  digestRefreshToken,
 } from "../utils/refreshToken.js";
 
 export const refreshAccessTokenService = async (rawRefreshToken) => {
@@ -16,20 +18,11 @@ export const refreshAccessTokenService = async (rawRefreshToken) => {
     throw error;
   }
 
-  const refreshTokenRecords = await RefreshToken.find({
-    expiresAt: { $gt: new Date() },
+  const tokenDigest = digestRefreshToken(rawRefreshToken);
+
+  const matchedRecord = await RefreshToken.findOne({
+    tokenDigest,
   });
-
-  let matchedRecord = null;
-
-  for (const record of refreshTokenRecords) {
-    const isMatch = await bcrypt.compare(rawRefreshToken, record.tokenHash);
-
-    if (isMatch) {
-      matchedRecord = record;
-      break;
-    }
-  }
 
   if (!matchedRecord) {
     const error = new Error("Invalid or expired refresh token");
@@ -59,10 +52,12 @@ export const refreshAccessTokenService = async (rawRefreshToken) => {
   await matchedRecord.save();
 
   const newRefreshToken = generateRefreshToken();
+  const newTokenDigest = digestRefreshToken(newRefreshToken);
   const newTokenHash = await hashRefreshToken(newRefreshToken);
 
   await RefreshToken.create({
     user: matchedRecord.user,
+    tokenDigest: newTokenDigest,
     tokenHash: newTokenHash,
     tokenFamily: matchedRecord.tokenFamily,
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -77,9 +72,11 @@ export const refreshAccessTokenService = async (rawRefreshToken) => {
       expiresIn: "15m",
     },
   );
+  const user = await User.findById(matchedRecord.user).select("-password");
 
   return {
     accessToken,
     refreshToken: newRefreshToken,
+    user,
   };
 };

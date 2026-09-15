@@ -20,32 +20,13 @@ export default function App() {
 
         <Route path="/register" element={<Register />} />
 
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
 
-        <Route
-          path="/services/create"
-          element={
-            <ProtectedRoute>
-              <CreateService />
-            </ProtectedRoute>
-          }
-        />
+          <Route path="/services/create" element={<CreateService />} />
 
-        <Route
-          path="/services/:id"
-          element={
-            <ProtectedRoute>
-              <ServiceDetails />
-            </ProtectedRoute>
-          }
-        />
+          <Route path="/services/:id" element={<ServiceDetails />} />
+        </Route>
       </Route>
     </Routes>
   );

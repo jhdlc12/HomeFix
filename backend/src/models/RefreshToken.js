@@ -8,6 +8,13 @@ const refreshTokenSchema = new mongoose.Schema(
       required: true,
     },
 
+    tokenDigest: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
+
     tokenHash: {
       type: String,
       required: true,
@@ -33,9 +40,6 @@ const refreshTokenSchema = new mongoose.Schema(
   },
 );
 
-const RefreshToken = mongoose.model(
-  "RefreshToken",
-  refreshTokenSchema,
-);
+const RefreshToken = mongoose.model("RefreshToken", refreshTokenSchema);
 
 export default RefreshToken;

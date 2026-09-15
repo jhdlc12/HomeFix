@@ -33,7 +33,7 @@ export default function Login() {
       setError("");
 
       const response = await loginUser(formData);
-      console.log("Login response:", response.data);
+
       login(response.data);
 
       navigate("/");

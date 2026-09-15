@@ -3,6 +3,11 @@ import { useAuth } from "../context/AuthContext";
 export default function Dashboard() {
   const { isAuthenticated, user } = useAuth();
 
+  console.log("Dashboard auth:", {
+    isAuthenticated,
+    user,
+  });
+
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <section className="mx-auto max-w-4xl">

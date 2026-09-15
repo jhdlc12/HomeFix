@@ -9,6 +9,7 @@ import { env } from "../config/env.js";
 import {
   generateRefreshToken,
   hashRefreshToken,
+  digestRefreshToken,
 } from "../utils/refreshToken.js";
 
 export const loginUserService = async (email, password) => {
@@ -42,6 +43,8 @@ export const loginUserService = async (email, password) => {
   // Long-lived random refresh token
   const refreshToken = generateRefreshToken();
 
+  const tokenDigest = digestRefreshToken(refreshToken);
+
   // Hash the refresh token before storing it
   const tokenHash = await hashRefreshToken(refreshToken);
 
@@ -52,6 +55,7 @@ export const loginUserService = async (email, password) => {
 
   await RefreshToken.create({
     user: user._id,
+    tokenDigest,
     tokenHash,
     tokenFamily,
     expiresAt,
