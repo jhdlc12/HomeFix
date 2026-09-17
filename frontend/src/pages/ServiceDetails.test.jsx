@@ -41,6 +41,12 @@ describe("ServiceDetails", () => {
         category: "House Cleaning",
         location: "Dagupan",
         price: 500,
+        provider: {
+          _id: "provider-123",
+          firstname: "John",
+          lastname: "Doe",
+        },
+        isActive: true,
       },
     });
 
@@ -62,7 +68,34 @@ describe("ServiceDetails", () => {
 
     expect(screen.getByText("₱500")).toBeInTheDocument();
 
+    expect(screen.getByText("John Doe")).toBeInTheDocument();
+
+    expect(screen.getByText("Available")).toBeInTheDocument();
+
     expect(getServiceById).toHaveBeenCalledWith("123");
+  });
+
+  it("should display unavailable status for an inactive service", async () => {
+    getServiceById.mockResolvedValue({
+      data: {
+        _id: "123",
+        title: "House Cleaning",
+        description: "Professional cleaning service.",
+        category: "House Cleaning",
+        location: "Dagupan",
+        price: 500,
+        provider: {
+          _id: "provider-123",
+          firstname: "John",
+          lastname: "Doe",
+        },
+        isActive: false,
+      },
+    });
+
+    renderServiceDetails();
+
+    expect(await screen.findByText("Unavailable")).toBeInTheDocument();
   });
 
   it("should display an error when loading the service fails", async () => {
