@@ -19,6 +19,10 @@ export const useAuthStore = create((set) => ({
     });
   },
 
+  setUser: (user) => {
+    set({ user });
+  },
+
   restoreSession: ({ token, user }) => {
     set({
       accessToken: token,

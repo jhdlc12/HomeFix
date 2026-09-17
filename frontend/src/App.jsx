@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 
 import AppLayout from "./layouts/AppLayout";
@@ -10,7 +11,45 @@ import Dashboard from "./pages/Dashboard";
 import ServiceDetails from "./pages/ServiceDetails";
 import CreateService from "./pages/CreateService";
 
+import { useAuthStore } from "./stores/authStore";
+import { refreshAccessToken } from "./services/authApi";
+
+let sessionPromise = null;
+let sessionInitialized = false;
 export default function App() {
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const restoreSession = useAuthStore((state) => state.restoreSession);
+  const logout = useAuthStore((state) => state.logout);
+
+  useEffect(() => {
+    const initializeSession = async () => {
+      if (sessionInitialized) {
+        return;
+      }
+
+      sessionInitialized = true;
+
+      try {
+        if (!sessionPromise) {
+          sessionPromise = refreshAccessToken();
+        }
+
+        const data = await sessionPromise;
+
+        restoreSession({
+          token: data.token,
+          user: data.user,
+        });
+      } catch {
+        logout();
+      } finally {
+        sessionPromise = null;
+      }
+    };
+
+    initializeSession();
+  }, [restoreSession, logout]);
+
   return (
     <Routes>
       <Route element={<AppLayout />}>
