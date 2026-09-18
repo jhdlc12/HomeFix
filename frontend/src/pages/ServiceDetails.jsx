@@ -1,14 +1,28 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { getServiceById } from "../services/serviceApi";
+import { deleteService, getServiceById } from "../services/serviceApi";
+
+import { createBooking } from "../services/bookingApi";
+
+import { useAuthStore } from "../stores/authStore";
 
 export default function ServiceDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
+
+  const user = useAuthStore((state) => state.user);
 
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [booking, setBooking] = useState(false);
+
   const [error, setError] = useState("");
+  const [bookingError, setBookingError] = useState("");
+  const [bookingSuccess, setBookingSuccess] = useState("");
 
   useEffect(() => {
     const fetchService = async () => {
@@ -29,6 +43,57 @@ export default function ServiceDetails() {
     fetchService();
   }, [id]);
 
+  const handleDelete = async () => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this service?",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setDeleting(true);
+      setError("");
+
+      await deleteService(id);
+
+      navigate("/dashboard");
+    } catch (error) {
+      setError(error.response?.data?.message || "Failed to delete service.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleBack = () => {
+    navigate(-1);
+  };
+
+  const handleBooking = async (event) => {
+    event.preventDefault();
+
+    try {
+      setBooking(true);
+      setBookingError("");
+      setBookingSuccess("");
+
+      await createBooking({
+        service: id,
+        scheduledDate,
+      });
+
+      setBookingSuccess("Booking request created successfully.");
+      setScheduledDate("");
+    } catch (error) {
+      setBookingError(
+        error.response?.data?.message || "Failed to create booking.",
+      );
+    } finally {
+      setBooking(false);
+    }
+  };
+
   if (loading) {
     return (
       <main className="min-h-screen bg-gray-50 px-6 py-12">
@@ -37,7 +102,7 @@ export default function ServiceDetails() {
     );
   }
 
-  if (error) {
+  if (error && !service) {
     return (
       <main className="min-h-screen bg-gray-50 px-6 py-12">
         <section className="mx-auto max-w-4xl">
@@ -48,12 +113,13 @@ export default function ServiceDetails() {
             {error}
           </p>
 
-          <Link
-            to="/"
+          <button
+            type="button"
+            onClick={handleBack}
             className="mt-4 inline-block font-medium text-gray-900 underline"
           >
-            ← Back to services
-          </Link>
+            ← Back
+          </button>
         </section>
       </main>
     );
@@ -65,15 +131,27 @@ export default function ServiceDetails() {
 
   const providerName = `${service.provider.firstname} ${service.provider.lastname}`;
 
+  const isOwner = user?._id === service.provider._id;
+
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <section className="mx-auto max-w-4xl">
-        <Link
-          to="/"
+        <button
+          type="button"
+          onClick={handleBack}
           className="text-sm font-medium text-gray-600 hover:text-gray-900"
         >
-          ← Back to services
-        </Link>
+          ← Back
+        </button>
+
+        {error && (
+          <p
+            role="alert"
+            className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+          >
+            {error}
+          </p>
+        )}
 
         <article className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
           <div className="p-8">
@@ -88,15 +166,37 @@ export default function ServiceDetails() {
                 </h1>
               </div>
 
-              <span
-                className={`self-start rounded-full px-3 py-1 text-sm font-medium ${
-                  service.isActive
-                    ? "bg-green-100 text-green-700"
-                    : "bg-gray-100 text-gray-600"
-                }`}
-              >
-                {service.isActive ? "Available" : "Unavailable"}
-              </span>
+              <div className="flex flex-col gap-3 sm:items-end">
+                <span
+                  className={`self-start rounded-full px-3 py-1 text-sm font-medium ${
+                    service.isActive
+                      ? "bg-green-100 text-green-700"
+                      : "bg-gray-100 text-gray-600"
+                  }`}
+                >
+                  {service.isActive ? "Available" : "Unavailable"}
+                </span>
+
+                {isOwner && (
+                  <div className="flex gap-3">
+                    <Link
+                      to={`/services/${service._id}/edit`}
+                      className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+                    >
+                      Edit Service
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={handleDelete}
+                      disabled={deleting}
+                      className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {deleting ? "Deleting..." : "Delete Service"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             <p className="mt-6 text-lg leading-8 text-gray-600">
@@ -126,6 +226,65 @@ export default function ServiceDetails() {
                 {providerName}
               </p>
             </div>
+
+            {!isOwner && service.isActive && (
+              <div className="mt-8 border-t border-gray-100 pt-8">
+                <h2 className="text-xl font-bold text-gray-900">
+                  Book this service
+                </h2>
+
+                <p className="mt-2 text-sm text-gray-600">
+                  Choose a date and time for your booking request.
+                </p>
+
+                <form onSubmit={handleBooking} className="mt-6">
+                  {bookingError && (
+                    <p
+                      role="alert"
+                      className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+                    >
+                      {bookingError}
+                    </p>
+                  )}
+
+                  {bookingSuccess && (
+                    <p
+                      role="status"
+                      className="mb-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700"
+                    >
+                      {bookingSuccess}
+                    </p>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="scheduledDate"
+                      className="mb-2 block text-sm font-medium text-gray-700"
+                    >
+                      Scheduled date and time
+                    </label>
+
+                    <input
+                      id="scheduledDate"
+                      name="scheduledDate"
+                      type="datetime-local"
+                      value={scheduledDate}
+                      onChange={(event) => setScheduledDate(event.target.value)}
+                      required
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-200"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={booking}
+                    className="mt-4 w-full rounded-lg bg-gray-900 px-6 py-3 font-medium text-white transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {booking ? "Booking..." : "Book Service"}
+                  </button>
+                </form>
+              </div>
+            )}
           </div>
         </article>
       </section>

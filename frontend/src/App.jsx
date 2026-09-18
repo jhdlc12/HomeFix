@@ -10,6 +10,8 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import ServiceDetails from "./pages/ServiceDetails";
 import CreateService from "./pages/CreateService";
+import EditService from "./pages/EditService";
+import BookingDetails from "./pages/BookingDetails";
 
 import { useAuthStore } from "./stores/authStore";
 import { refreshAccessToken } from "./services/authApi";
@@ -65,6 +67,8 @@ export default function App() {
           <Route path="/services/create" element={<CreateService />} />
 
           <Route path="/services/:id" element={<ServiceDetails />} />
+          <Route path="/services/:id/edit" element={<EditService />} />
+          <Route path="/bookings/:id" element={<BookingDetails />} />
         </Route>
       </Route>
     </Routes>

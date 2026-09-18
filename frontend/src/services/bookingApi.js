@@ -17,3 +17,9 @@ export const createBooking = async (bookingData) => {
 
   return response.data;
 };
+
+export const getProviderBookings = async () => {
+  const response = await api.get("/bookings/provider");
+
+  return response.data;
+};
