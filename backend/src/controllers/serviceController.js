@@ -5,6 +5,7 @@ import {
   updateServiceService,
   deleteServiceService,
   getServiceByCategoryService,
+  getMyServicesService,
 } from "../services/serviceServices.js";
 import asyncHandler from "../middleware/asyncHandler.js";
 
@@ -77,6 +78,31 @@ export const getServiceByCategory = asyncHandler(async (req, res) => {
   return res.status(200).json({
     message: "Services Fetched Successfully",
     count: services.length,
+    data: services,
+  });
+});
+
+export const getMyServices = asyncHandler(async (req, res) => {
+  const { page, limit, category, location, sort, order, search } =
+    req.validatedQuery;
+
+  const { services, total } = await getMyServicesService(
+    req.user.userId,
+    page,
+    limit,
+    category,
+    location,
+    sort,
+    order,
+    search,
+  );
+
+  return res.status(200).json({
+    message: "My Services Fetched Successfully",
+    page,
+    limit,
+    total,
+    pages: Math.ceil(total / limit),
     data: services,
   });
 });

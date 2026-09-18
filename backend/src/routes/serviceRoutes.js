@@ -12,6 +12,7 @@ import {
   getServiceById,
   updateService,
   deleteService,
+  getMyServices,
 } from "../controllers/serviceController.js";
 import { getServiceReviews } from "../controllers/reviewController.js";
 
@@ -23,6 +24,13 @@ router.get(
 
   validate(getServicesQuerySchema, "query"),
   getServices,
+);
+
+router.get(
+  "/my",
+  protect,
+  validate(getServicesQuerySchema, "query"),
+  getMyServices,
 );
 
 router.get("/:id", getServiceById);
