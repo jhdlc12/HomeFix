@@ -46,7 +46,9 @@ export default function Navbar() {
                 Create Service
               </Link>
 
-              <span className="text-sm text-gray-600">{user?.firstname}</span>
+              <Link to="/profile">
+                <span className="text-sm text-gray-600">{user?.firstname}</span>
+              </Link>
 
               <button
                 type="button"

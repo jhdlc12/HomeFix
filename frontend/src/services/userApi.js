@@ -5,3 +5,9 @@ export const getMe = async () => {
 
   return response.data;
 };
+
+export const updateMe = async (userData) => {
+  const response = await api.patch("/users/me", userData);
+
+  return response.data;
+};

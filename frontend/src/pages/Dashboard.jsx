@@ -137,7 +137,19 @@ export default function Dashboard() {
                           </p>
                         </div>
 
-                        <span className="self-start rounded-full bg-gray-100 px-3 py-1 text-sm font-medium capitalize text-gray-700">
+                        <span
+                          className={`self-start rounded-full bg-gray-100 px-3 py-1 text-sm font-medium capitalize text-gray-700 ${
+                            booking.status === "pending"
+                              ? "bg-yellow-100 text-yellow-700"
+                              : booking.status === "confirmed"
+                                ? "bg-green-100 text-green-700"
+                                : booking.status === "completed"
+                                  ? "bg-blue-100 text-blue-700"
+                                  : booking.status === "rejected"
+                                    ? "bg-red-100 text-red-700"
+                                    : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
                           {booking.status}
                         </span>
                       </div>
@@ -218,7 +230,19 @@ export default function Dashboard() {
                           </p>
                         </div>
 
-                        <span className="self-start rounded-full bg-gray-100 px-3 py-1 text-sm font-medium capitalize text-gray-700">
+                        <span
+                          className={`self-start rounded-full bg-gray-100 px-3 py-1 text-sm font-medium capitalize text-gray-700 ${
+                            booking.status === "pending"
+                              ? "bg-yellow-100 text-yellow-700"
+                              : booking.status === "confirmed"
+                                ? "bg-green-100 text-green-700"
+                                : booking.status === "completed"
+                                  ? "bg-blue-100 text-blue-700"
+                                  : booking.status === "rejected"
+                                    ? "bg-red-100 text-red-700"
+                                    : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
                           {booking.status}
                         </span>
                       </div>

@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { getBookingById } from "../services/bookingApi";
+import {
+  cancelBooking,
+  completeBooking,
+  confirmBooking,
+  getBookingById,
+  rejectBooking,
+} from "../services/bookingApi";
+import { createReview } from "../services/reviewApi";
+
 import { useAuthStore } from "../stores/authStore";
 
 export default function BookingDetails() {
@@ -11,6 +19,13 @@ export default function BookingDetails() {
   const user = useAuthStore((state) => state.user);
 
   const [booking, setBooking] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewSuccess, setReviewSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -32,6 +47,108 @@ export default function BookingDetails() {
 
     fetchBooking();
   }, [id]);
+
+  const handleConfirm = async () => {
+    try {
+      setActionLoading(true);
+      setActionError("");
+
+      const response = await confirmBooking(id);
+
+      setBooking(response.data);
+    } catch (error) {
+      setActionError(
+        error.response?.data?.message || "Failed to confirm booking.",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReject = async () => {
+    try {
+      setActionLoading(true);
+      setActionError("");
+
+      const response = await rejectBooking(id);
+
+      setBooking(response.data);
+    } catch (error) {
+      setActionError(
+        error.response?.data?.message || "Failed to reject booking.",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this booking?",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+      setActionError("");
+
+      const response = await cancelBooking(id);
+
+      setBooking(response.data);
+    } catch (error) {
+      setActionError(
+        error.response?.data?.message || "Failed to cancel booking.",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleComplete = async () => {
+    try {
+      setActionLoading(true);
+      setActionError("");
+
+      const response = await completeBooking(id);
+
+      setBooking(response.data);
+    } catch (error) {
+      setActionError(
+        error.response?.data?.message || "Failed to complete booking.",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReviewSubmit = async (event) => {
+    event.preventDefault();
+
+    try {
+      setReviewLoading(true);
+      setReviewError("");
+      setReviewSuccess("");
+
+      await createReview({
+        booking: booking._id,
+        rating: Number(rating),
+        comment,
+      });
+
+      setReviewSuccess("Review submitted successfully.");
+      setComment("");
+      setRating(5);
+    } catch (error) {
+      setReviewError(
+        error.response?.data?.message || "Failed to submit review.",
+      );
+    } finally {
+      setReviewLoading(false);
+    }
+  };
 
   const handleBack = () => {
     navigate(-1);
@@ -209,6 +326,178 @@ export default function BookingDetails() {
                     : "Participant"}
               </p>
             </section>
+            {isCustomer && booking.status === "completed" && (
+              <div className="mt-8 border-t border-gray-100 pt-8">
+                <h2 className="text-xl font-bold text-gray-900">
+                  Leave a Review
+                </h2>
+
+                <p className="mt-2 text-sm text-gray-600">
+                  Tell others about your experience with this service.
+                </p>
+
+                {reviewError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+                  >
+                    {reviewError}
+                  </p>
+                )}
+
+                {reviewSuccess && (
+                  <p
+                    role="status"
+                    className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700"
+                  >
+                    {reviewSuccess}
+                  </p>
+                )}
+
+                <form onSubmit={handleReviewSubmit} className="mt-6 space-y-5">
+                  <div>
+                    <label
+                      htmlFor="rating"
+                      className="mb-2 block text-sm font-medium text-gray-700"
+                    >
+                      Rating
+                    </label>
+
+                    <select
+                      id="rating"
+                      value={rating}
+                      onChange={(event) => setRating(event.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-200"
+                    >
+                      <option value="5">5 — Excellent</option>
+                      <option value="4">4 — Very good</option>
+                      <option value="3">3 — Good</option>
+                      <option value="2">2 — Fair</option>
+                      <option value="1">1 — Poor</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="comment"
+                      className="mb-2 block text-sm font-medium text-gray-700"
+                    >
+                      Comment
+                    </label>
+
+                    <textarea
+                      id="comment"
+                      value={comment}
+                      onChange={(event) => setComment(event.target.value)}
+                      required
+                      maxLength={1000}
+                      rows={5}
+                      placeholder="Share your experience..."
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-200"
+                    />
+
+                    <p className="mt-1 text-right text-xs text-gray-500">
+                      {comment.length}/1000
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={reviewLoading}
+                    className="rounded-lg bg-gray-900 px-5 py-3 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {reviewLoading ? "Submitting..." : "Submit Review"}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {isProvider && booking.status === "pending" && (
+              <div className="mt-8 border-t border-gray-100 pt-6">
+                <h2 className="text-lg font-bold text-gray-900">
+                  Booking Actions
+                </h2>
+
+                {actionError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+                  >
+                    {actionError}
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={handleConfirm}
+                    disabled={actionLoading}
+                    className="rounded-lg bg-gray-900 px-5 py-3 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {actionLoading ? "Updating..." : "Confirm Booking"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleReject}
+                    disabled={actionLoading}
+                    className="rounded-lg border border-red-300 px-5 py-3 font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {actionLoading ? "Updating..." : "Reject Booking"}
+                  </button>
+                </div>
+              </div>
+            )}
+            {isProvider && booking.status === "confirmed" && (
+              <div className="mt-8 border-t border-gray-100 pt-6">
+                <h2 className="text-lg font-bold text-gray-900">
+                  Booking Actions
+                </h2>
+
+                {actionError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+                  >
+                    {actionError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleComplete}
+                  disabled={actionLoading}
+                  className="mt-4 rounded-lg bg-gray-900 px-5 py-3 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {actionLoading ? "Completing..." : "Mark as Completed"}
+                </button>
+              </div>
+            )}
+            {isCustomer && booking.status === "pending" && (
+              <div className="mt-8 border-t border-gray-100 pt-6">
+                <h2 className="text-lg font-bold text-gray-900">
+                  Booking Actions
+                </h2>
+
+                {actionError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+                  >
+                    {actionError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={actionLoading}
+                  className="mt-4 rounded-lg border border-red-300 px-5 py-3 font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {actionLoading ? "Cancelling..." : "Cancel Booking"}
+                </button>
+              </div>
+            )}
           </div>
         </article>
       </section>

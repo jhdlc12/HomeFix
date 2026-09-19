@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { deleteService, getServiceById } from "../services/serviceApi";
-
 import { createBooking } from "../services/bookingApi";
-
+import { getServiceReviews } from "../services/reviewApi";
 import { useAuthStore } from "../stores/authStore";
 
 export default function ServiceDetails() {
@@ -16,6 +15,10 @@ export default function ServiceDetails() {
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [reviewCount, setReviewCount] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
 
   const [scheduledDate, setScheduledDate] = useState("");
   const [booking, setBooking] = useState(false);
@@ -43,6 +46,25 @@ export default function ServiceDetails() {
     fetchService();
   }, [id]);
 
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        setReviewsLoading(true);
+
+        const response = await getServiceReviews(id);
+
+        setReviews(response.data);
+        setAverageRating(response.averageRating);
+        setReviewCount(response.reviewCount);
+      } catch {
+        // Reviews should not prevent the service page from loading.
+      } finally {
+        setReviewsLoading(false);
+      }
+    };
+
+    fetchReviews();
+  }, [id]);
   const handleDelete = async () => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this service?",
@@ -287,6 +309,55 @@ export default function ServiceDetails() {
             )}
           </div>
         </article>
+      </section>
+      <section className="mt-8 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-500">
+              Customer feedback
+            </p>
+
+            <h2 className="mt-1 text-2xl font-bold text-gray-900">Reviews</h2>
+          </div>
+
+          <div className="text-left sm:text-right">
+            <p className="text-2xl font-bold text-gray-900">
+              {averageRating?.toFixed(1)} / 5.0
+            </p>
+
+            <p className="text-sm text-gray-500">
+              {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
+            </p>
+          </div>
+        </div>
+
+        {reviewsLoading ? (
+          <p className="mt-8 text-gray-600">Loading reviews...</p>
+        ) : reviews?.length === 0 ? (
+          <p className="mt-8 text-gray-600">No reviews yet.</p>
+        ) : (
+          <div className="mt-8 divide-y divide-gray-100">
+            {reviews?.map((review) => (
+              <article key={review._id} className="py-6 first:pt-0 last:pb-0">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="font-semibold text-gray-900">
+                    {review.customer.firstname} {review.customer.lastname}
+                  </p>
+
+                  <p className="text-sm font-medium text-gray-700">
+                    {review.rating} / 5
+                  </p>
+                </div>
+
+                <p className="mt-3 leading-7 text-gray-600">{review.comment}</p>
+
+                <p className="mt-3 text-xs text-gray-400">
+                  {new Date(review.createdAt).toLocaleDateString()}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );

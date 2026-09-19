@@ -15,6 +15,7 @@ import BookingDetails from "./pages/BookingDetails";
 
 import { useAuthStore } from "./stores/authStore";
 import { refreshAccessToken } from "./services/authApi";
+import Profile from "./pages/Profile";
 
 let sessionPromise = null;
 let sessionInitialized = false;
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/services/:id" element={<ServiceDetails />} />
           <Route path="/services/:id/edit" element={<EditService />} />
           <Route path="/bookings/:id" element={<BookingDetails />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
       </Route>
     </Routes>
