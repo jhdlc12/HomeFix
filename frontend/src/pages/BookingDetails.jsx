@@ -191,7 +191,7 @@ export default function BookingDetails() {
 
   const isCustomer = booking.customer._id === user?._id;
 
-  const isProvider = booking.service.provider === user?._id;
+  const isProvider = booking.service.provider?._id?.toString() === user?._id;
 
   const customerName = `${booking.customer.firstname} ${booking.customer.lastname}`;
 
