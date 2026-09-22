@@ -58,6 +58,6 @@ app.use(errorHandler);
 
 await connectDatabase();
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`HomeFix API running on port ${PORT}`);
 });
